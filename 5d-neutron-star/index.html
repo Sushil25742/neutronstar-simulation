@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5D Neutron Star Visualization System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1>5D Neutron Star Visualization</h1>
+                <div class="preset-selector">
+                    <select id="presetSelector" class="form-control">
+                        <option value="standard">Standard Pulsar</option>
+                        <option value="magnetar">Magnetar</option>
+                        <option value="millisecond">Millisecond Pulsar</option>
+                        <option value="accreting">Accreting Pulsar</option>
+                    </select>
+                </div>
+                <div class="mode-toggle">
+                    <button id="educationalMode" class="btn btn--sm mode-btn active">Educational</button>
+                    <button id="cinematicMode" class="btn btn--sm mode-btn">Cinematic</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Layout -->
+        <div class="main-content">
+            <!-- Left Control Panel -->
+            <aside class="control-panel">
+                <div class="panel-section">
+                    <h3>Neutron Star Parameters</h3>
+                    <div class="parameter-group">
+                        <div class="slider-control">
+                            <label>Mass (Solar Masses)</label>
+                            <input type="range" id="massSlider" min="1.0" max="2.5" value="1.4" step="0.1">
+                            <span class="slider-value">1.4</span>
+                        </div>
+                        <div class="slider-control">
+                            <label>Radius (km)</label>
+                            <input type="range" id="radiusSlider" min="8" max="15" value="11" step="0.5">
+                            <span class="slider-value">11</span>
+                        </div>
+                        <div class="slider-control">
+                            <label>Magnetic Field (10¹² G)</label>
+                            <input type="range" id="magneticFieldSlider" min="0.01" max="100" value="1" step="0.01">
+                            <span class="slider-value">1.0</span>
+                        </div>
+                        <div class="slider-control">
+                            <label>Rotation Period (s)</label>
+                            <input type="range" id="rotationSlider" min="0.001" max="10" value="0.5" step="0.001">
+                            <span class="slider-value">0.5</span>
+                        </div>
+                        <div class="slider-control">
+                            <label>Surface Temperature (10⁶ K)</label>
+                            <input type="range" id="temperatureSlider" min="0.1" max="10" value="1" step="0.1">
+                            <span class="slider-value">1.0</span>
+                        </div>
+                        <div class="slider-control">
+                            <label>Jet Intensity</label>
+                            <input type="range" id="jetSlider" min="0" max="1" value="0.8" step="0.05">
+                            <span class="slider-value">0.8</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Physics Effects</h3>
+                    <div class="physics-toggles">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="magneticFieldToggle" checked>
+                            <span class="toggle-switch"></span>
+                            Magnetic Field Lines
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="jetsToggle" checked>
+                            <span class="toggle-switch"></span>
+                            Relativistic Jets
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="accretionToggle" checked>
+                            <span class="toggle-switch"></span>
+                            Accretion Disk
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="pulsarBeamToggle" checked>
+                            <span class="toggle-switch"></span>
+                            Pulsar Beams
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="lensingToggle" checked>
+                            <span class="toggle-switch"></span>
+                            Gravitational Lensing
+                        </label>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Camera Views</h3>
+                    <div class="camera-presets">
+                        <button class="btn btn--sm btn--outline" id="polarView">Polar View</button>
+                        <button class="btn btn--sm btn--outline" id="equatorialView">Equatorial</button>
+                        <button class="btn btn--sm btn--outline" id="magneticView">Magnetic Axis</button>
+                        <button class="btn btn--sm btn--outline" id="jetView">Jet Focus</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Neutron Star Physics</h3>
+                    <div class="equations-display">
+                        <div class="equation">
+                            B ∝ sin²θ / r³
+                        </div>
+                        <div class="equation">
+                            P = √(4π²R³/GM)
+                        </div>
+                        <div class="equation">
+                            L = ΩB²R⁶sin²α / 6c³
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Multi-Viewport Grid -->
+            <main class="viewport-grid">
+                <div class="viewport main-viewport">
+                    <div class="viewport-header">
+                        <h4>Main 3D View</h4>
+                        <div class="viewport-controls">
+                            <button class="btn btn--sm" id="resetCamera">Reset</button>
+                        </div>
+                    </div>
+                    <div id="mainCanvas" class="viewport-canvas"></div>
+                </div>
+
+                <div class="viewport">
+                    <div class="viewport-header">
+                        <h4>Magnetic Field Topology</h4>
+                    </div>
+                    <div id="magneticCanvas" class="viewport-canvas"></div>
+                </div>
+
+                <div class="viewport">
+                    <div class="viewport-header">
+                        <h4>Surface Temperature Map</h4>
+                    </div>
+                    <div id="surfaceCanvas" class="viewport-canvas"></div>
+                </div>
+
+                <div class="viewport">
+                    <div class="viewport-header">
+                        <h4>Pulsar Profile</h4>
+                    </div>
+                    <div id="pulsarChart" class="chart-container" style="position: relative; height: 200px;">
+                        <canvas></canvas>
+                    </div>
+                </div>
+
+                <div class="viewport parameter-space">
+                    <div class="viewport-header">
+                        <h4>Parameter Space</h4>
+                        <div class="viewport-controls">
+                            <button class="btn btn--sm" id="exportCSV">Export CSV</button>
+                        </div>
+                    </div>
+                    <div id="parameterSpace" class="viewport-canvas"></div>
+                </div>
+            </main>
+
+            <!-- Right Data Panel -->
+            <aside class="data-panel">
+                <div class="panel-section">
+                    <h3>Current Parameters</h3>
+                    <div class="data-readouts">
+                        <div class="readout-item">
+                            <span class="readout-label">Schwarzschild Radius:</span>
+                            <span class="readout-value" id="schwarzschildRadius">4.1 km</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="readout-label">Surface Gravity:</span>
+                            <span class="readout-value" id="surfaceGravity">2.3×10¹¹ m/s²</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="readout-label">Magnetic Dipole:</span>
+                            <span class="readout-value" id="magneticDipole">8.1×10²⁵ G·cm³</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="readout-label">Spin-down Luminosity:</span>
+                            <span class="readout-value" id="spindownLuminosity">3.8×10²⁸ erg/s</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="readout-label">Light Cylinder:</span>
+                            <span class="readout-value" id="lightCylinder">23,900 km</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="readout-label">Corotation Radius:</span>
+                            <span class="readout-value" id="corotationRadius">47,700 km</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Real-time Spectrum</h3>
+                    <div id="spectrumChart" class="chart-container" style="position: relative; height: 150px;">
+                        <canvas></canvas>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Performance Metrics</h3>
+                    <div class="performance-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">FPS:</span>
+                            <span class="stat-value" id="fpsCounter">60</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Particles:</span>
+                            <span class="stat-value" id="particleCount">15,240</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Field Lines:</span>
+                            <span class="stat-value" id="fieldLineCount">248</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Bottom Timeline Controls -->
+        <footer class="timeline-controls">
+            <div class="timeline-content">
+                <div class="time-controls">
+                    <button class="btn btn--sm" id="playPause">⏸️ Pause</button>
+                    <button class="btn btn--sm" id="resetTime">🔄 Reset</button>
+                    <button class="btn btn--sm" id="singlePulse">Single Pulse</button>
+                    <button class="btn btn--sm" id="exportSnapshot">📷 Snapshot</button>
+                </div>
+                <div class="timeline-slider">
+                    <label>Time Scale:</label>
+                    <input type="range" id="timeScale" min="0.1" max="100" value="1" step="0.1">
+                    <span class="slider-value">1.0x</span>
+                </div>
+                <div class="time-display">
+                    <div class="time-info">
+                        <span id="rotationPhase">Phase: 0.00</span>
+                        <span id="pulsarPeriod">Period: 0.50s</span>
+                        <span id="pulseNumber">Pulse #0</span>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Educational Info Overlay -->
+        <div class="educational-overlay hidden" id="educationalOverlay">
+            <div class="overlay-item" id="neutronStarLabel" style="top: 40%; left: 50%;">
+                <div class="label-point"></div>
+                <div class="label-text">
+                    <h4>Neutron Star Core</h4>
+                    <p>Ultra-dense stellar remnant<br>1.4 solar masses, 11km radius</p>
+                </div>
+            </div>
+            <div class="overlay-item" id="magneticFieldLabel" style="top: 20%; left: 30%;">
+                <div class="label-point"></div>
+                <div class="label-text">
+                    <h4>Magnetic Field</h4>
+                    <p>Dipolar field ~10¹² Gauss<br>Powers pulsar emission</p>
+                </div>
+            </div>
+            <div class="overlay-item" id="jetsLabel" style="top: 15%; left: 50%;">
+                <div class="label-point"></div>
+                <div class="label-text">
+                    <h4>Relativistic Jets</h4>
+                    <p>Particle acceleration along<br>magnetic field lines</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Screen -->
+        <div class="loading-screen" id="loadingScreen">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <h2>Initializing Neutron Star Simulation</h2>
+                <p>Loading relativistic magnetohydrodynamics...</p>
+                <div class="loading-bar">
+                    <div class="loading-progress" id="loadingProgress"></div>
+                </div>
+                <div class="loading-steps">
+                    <div class="loading-step active" id="step1">✓ Loading Neutron Star Physics</div>
+                    <div class="loading-step" id="step2">⟳ Calculating Magnetic Field</div>
+                    <div class="loading-step" id="step3">⟳ Generating Surface Map</div>
+                    <div class="loading-step" id="step4">⟳ Initializing Pulsar Beams</div>
+                    <div class="loading-step" id="step5">⟳ Setting up Multi-Views</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
