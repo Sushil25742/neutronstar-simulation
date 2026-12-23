@@ -1576,3 +1576,775 @@ canvas {
 .jet-glow {
   box-shadow: 0 0 40px rgba(255, 0, 255, 0.5);
 }
+/* ==========================================================================
+   UI POLISH PASS (2026-12-23) — layout, contrast, responsiveness
+   Appended as one override layer so it is easy to review/revert as a unit.
+   Fixes found in audit:
+   - Light-OS theme left grey labels on dark navy panels (near-invisible).
+   - Desktop viewport grid overlapped: main view spanned all rows while
+     Parameter Space also claimed the full bottom row, covering the main
+     view's base and the Pulsar Profile cell; the 200px inline chart height
+     was clipped by its ~187px grid row.
+   - Tablet: indefinite grid heights could collapse 3D canvases; panels and
+     viewports were cropped by the fixed header/footer + overflow:hidden.
+   - Mobile: column header (~117px) overlapped content (90px offset),
+     5x200px viewports + data panel were cropped/unreachable (no page
+     scroll), fixed timeline covered content, overlay labels overflowed
+     the right edge, tap targets were ~24-26px.
+   ========================================================================== */
+
+/* This is a dark space UI in both OS themes — pin the semantic tokens so
+   text stays readable on the dark panels regardless of prefers-color-scheme. */
+:root,
+.app-container {
+  color-scheme: dark;
+  --color-background: #06121d;
+  --color-surface: rgba(10, 28, 40, 0.92);
+  --color-text: #f2f7fa;
+  --color-text-secondary: rgba(205, 222, 233, 0.82);
+  --color-primary: var(--color-teal-300);
+  --color-primary-hover: var(--color-teal-400);
+  --color-secondary: rgba(120, 170, 200, 0.16);
+  --color-secondary-hover: rgba(120, 170, 200, 0.26);
+  --color-secondary-active: rgba(120, 170, 200, 0.34);
+  --color-border: rgba(0, 191, 255, 0.38);
+  --color-card-border: rgba(0, 191, 255, 0.3);
+  --color-btn-primary-text: #04121c;
+  --color-focus-ring: rgba(0, 255, 255, 0.45);
+}
+
+html,
+body {
+  background: #04101a;
+  overflow-x: clip;
+}
+
+/* Header/footer join the flow instead of being fixed overlays, so nothing
+   can slide underneath them at any width. */
+.app-container {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(1100px 550px at 50% -10%, rgba(0, 110, 170, 0.28), transparent 65%),
+    linear-gradient(135deg, #0a1a28 0%, #06121d 55%, #0d1026 100%);
+}
+
+.app-header,
+.timeline-controls {
+  position: relative;
+  flex: none;
+  height: auto;
+  min-height: 60px;
+}
+
+.main-content {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  margin-top: 0;
+  width: 100%;
+  grid-template-columns: 300px minmax(0, 1fr) 264px;
+  gap: 14px;
+  padding: 14px;
+}
+
+.control-panel,
+.data-panel,
+.viewport-grid,
+.viewport {
+  min-width: 0;
+  min-height: 0;
+}
+
+.control-panel {
+  border-color: rgba(0, 191, 255, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.data-panel {
+  border-color: rgba(255, 0, 255, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Non-overlapping viewport areas: main view spans the top two rows,
+   Parameter Space and Pulsar Profile share the bottom row. */
+.viewport-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 0.95fr);
+  grid-template-areas:
+    "main magnetic"
+    "main surface"
+    "param pulsar";
+  gap: 12px;
+  height: auto;
+}
+
+.main-viewport { grid-area: main; }
+.viewport-grid .viewport:nth-child(2) { grid-area: magnetic; }
+.viewport-grid .viewport:nth-child(3) { grid-area: surface; }
+.viewport-grid .viewport:nth-child(4) { grid-area: pulsar; }
+.parameter-space { grid-area: param; }
+
+.viewport {
+  border-color: rgba(0, 191, 255, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.viewport-header {
+  padding: 9px 12px;
+  flex: none;
+}
+
+.viewport-header h4 {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewport-canvas {
+  min-height: 0;
+}
+
+/* Charts fill their cell (Chart.js is responsive + maintainAspectRatio:false);
+   the old inline 200px/150px heights overflowed/clipped inside grid rows. */
+.chart-container {
+  height: auto !important;
+  min-height: 0;
+  position: relative;
+}
+
+.data-panel .chart-container {
+  height: 150px !important;
+  flex: none;
+}
+
+/* The global canvas !important sizing distorted Chart.js canvases. */
+canvas {
+  width: auto !important;
+  height: auto !important;
+}
+
+.viewport-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+#parameterSpace svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Header */
+.header-content {
+  gap: 16px;
+  padding: 10px 18px;
+}
+
+.app-header h1 {
+  font-size: clamp(17px, 2vw, 21px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.preset-selector {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.preset-selector select {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  background-color: rgba(8, 26, 38, 0.95);
+  background-image: var(--select-caret-dark);
+  color: var(--color-text);
+}
+
+.mode-toggle {
+  flex: none;
+}
+
+.mode-btn {
+  min-height: 42px;
+  padding: 8px 16px;
+  color: var(--color-text);
+}
+
+/* Darker magenta so white text on the active mode passes contrast. */
+.mode-btn.active {
+  background: #b800b8;
+  border-color: #e14de1;
+  box-shadow: 0 0 14px rgba(255, 0, 255, 0.35);
+}
+
+/* Panels & typography hierarchy */
+.panel-section {
+  padding: 16px;
+}
+
+.panel-section h3 {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+  margin-bottom: 14px;
+}
+
+.readout-item {
+  gap: 12px;
+  padding: 7px 0;
+}
+
+.readout-label,
+.stat-label {
+  font-size: 12.5px;
+}
+
+.readout-value {
+  font-size: 12.5px;
+  color: #ff5cff;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.stat-value {
+  font-size: 13px;
+}
+
+.equations-display {
+  overflow-x: auto;
+}
+
+.equation {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.equation:last-child {
+  margin-bottom: 0;
+}
+
+/* Sliders: label + value on one row, slider full-width below, with a
+   comfortable hit area instead of a 6px-tall input. */
+.slider-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "input input";
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+}
+
+.slider-control label {
+  grid-area: label;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.slider-control .slider-value {
+  grid-area: value;
+  align-self: center;
+  font-size: 13px;
+}
+
+.slider-control input[type="range"],
+.timeline-slider input[type="range"] {
+  grid-area: input;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider-control input[type="range"]::-webkit-slider-runnable-track,
+.timeline-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  background: rgba(120, 170, 200, 0.35);
+  border-radius: var(--radius-full);
+}
+
+.slider-control input[type="range"]::-webkit-slider-thumb,
+.timeline-slider input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+}
+
+.slider-control input[type="range"]::-moz-range-track,
+.timeline-slider input[type="range"]::-moz-range-track {
+  height: 6px;
+  background: rgba(120, 170, 200, 0.35);
+  border-radius: var(--radius-full);
+}
+
+.slider-control input[type="range"]::-moz-range-thumb,
+.timeline-slider input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+/* Toggles & buttons: readable labels, real tap targets */
+.toggle-label {
+  min-height: 40px;
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+
+.toggle-switch {
+  flex: none;
+}
+
+.btn--sm {
+  min-height: 36px;
+  padding: 7px 13px;
+  font-size: 12.5px;
+}
+
+.camera-presets .btn {
+  min-height: 42px;
+  font-size: 12.5px;
+  padding: 8px 10px;
+}
+
+.camera-presets .btn:hover,
+.viewport-controls .btn:hover {
+  color: #00131f;
+}
+
+.viewport-controls .btn {
+  min-height: 32px;
+  padding: 4px 11px;
+}
+
+/* Timeline */
+.timeline-content {
+  gap: 18px;
+  padding: 10px 18px;
+}
+
+.time-controls {
+  flex: none;
+  flex-wrap: wrap;
+}
+
+.time-controls .btn {
+  min-height: 40px;
+}
+
+.timeline-slider {
+  margin: 0;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.timeline-slider label {
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.timeline-slider .slider-value {
+  align-self: center;
+  min-width: 44px;
+  text-align: right;
+}
+
+.time-display {
+  flex: none;
+}
+
+.time-info {
+  flex-direction: row;
+  gap: 16px;
+  text-align: left;
+  align-items: center;
+}
+
+.time-info span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Educational labels are informational: never block canvas dragging,
+   and never overflow the screen edge. */
+.educational-overlay {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+
+.overlay-item {
+  pointer-events: none;
+  max-width: calc(100vw - 24px);
+}
+
+.label-point {
+  flex: none;
+}
+
+.label-text {
+  min-width: 0;
+  max-width: 240px;
+}
+
+.label-text p {
+  font-size: 12px;
+}
+
+/* Loading screen: fits small screens, fully leaves the a11y/paint tree
+   when hidden, and fails safe (fades out) if a CDN script never loads
+   instead of trapping the user on the spinner forever. */
+.loading-screen.hidden {
+  visibility: hidden;
+}
+
+.loading-content {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  padding: 28px 24px;
+}
+
+@keyframes loading-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.loading-screen {
+  animation: loading-failsafe 0.6s ease 12s forwards;
+}
+
+/* Narrow desktop */
+@media (max-width: 1280px) {
+  .main-content {
+    grid-template-columns: 264px minmax(0, 1fr) 232px;
+  }
+}
+
+/* Tablet & below: page scrolls, main view first and prominent,
+   control/data panels below it, sticky header + timeline. */
+@media (max-width: 1100px) {
+  .app-container {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    padding: 0;
+  }
+
+  .camera-presets {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .timeline-controls {
+    position: sticky;
+    bottom: 0;
+  }
+
+  .header-content {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+
+  .app-header h1 {
+    flex: 1 1 260px;
+  }
+
+  .main-content {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "view view"
+      "control data";
+    grid-template-rows: auto auto;
+    align-items: start;
+  }
+
+  .viewport-grid {
+    grid-area: view;
+    height: 72vh;
+    height: 72dvh;
+    min-height: 560px;
+  }
+
+  .control-panel {
+    grid-area: control;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .data-panel {
+    grid-area: data;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Spectrum chart needs an explicit height once the panel is content-sized. */
+  .data-panel .chart-container {
+    height: 170px !important;
+    flex: none;
+  }
+
+  .timeline-content {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 10px 16px;
+  }
+
+  .timeline-slider {
+    flex: 1 1 260px;
+    max-width: none;
+  }
+}
+
+/* Mobile: single column, main 3D view prominent, every viewport a
+   definite height so Three.js/Chart.js/D3 size correctly. */
+@media (max-width: 700px) {
+  .app-header,
+  .timeline-controls {
+    padding: 0;
+  }
+
+  .header-content {
+    flex-direction: row;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .app-header h1 {
+    flex: 1 1 100%;
+    font-size: 18px;
+  }
+
+  .preset-selector {
+    flex: 1 1 150px;
+  }
+
+  .preset-selector select {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .mode-btn {
+    min-height: 44px;
+    padding: 8px 13px;
+  }
+
+  .main-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 10px;
+  }
+
+  .viewport-grid {
+    order: 1;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "magnetic"
+      "surface"
+      "pulsar"
+      "param";
+    grid-template-rows:
+      minmax(340px, 52dvh)
+      264px
+      264px
+      248px
+      264px;
+  }
+
+  .control-panel {
+    order: 2;
+    width: 100%;
+  }
+
+  .data-panel {
+    order: 3;
+    width: 100%;
+  }
+
+  .panel-section {
+    padding: 14px;
+  }
+
+  .camera-presets {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .timeline-content {
+    flex-direction: row;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .time-controls {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+
+  .time-controls .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 8px 8px;
+  }
+
+  .timeline-slider {
+    flex: 1 1 100%;
+    order: 3;
+    gap: 10px;
+  }
+
+  .time-display {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .time-info {
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Keep centred overlay labels on-screen. */
+  #neutronStarLabel,
+  #jetsLabel {
+    transform: translateX(-50%);
+  }
+
+  .label-text {
+    max-width: min(200px, calc(100vw - 96px));
+  }
+
+  .loading-content h2 {
+    font-size: 22px;
+  }
+
+  .loading-spinner {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Touch devices: full-size tap targets everywhere. */
+@media (pointer: coarse) {
+  .btn--sm,
+  .viewport-controls .btn {
+    min-height: 44px;
+  }
+
+  .toggle-label {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner,
+  .label-point {
+    animation: none;
+  }
+}
+
+/* Live-check fixes: select chevron tiling, chart clipping, overlay cover.
+   Root cause (chevron): base .preset-selector select uses the `background`
+   shorthand, which resets background-repeat/position/size to tile; the
+   override layer restored only background-image/color. Restate all. */
+.preset-selector select,
+select.form-control {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+  padding-right: 38px;
+  text-overflow: ellipsis;
+}
+
+/* Chart.js sets inline px size on the canvas; the earlier
+   `canvas{width:auto!important}` made it render at backing-store size
+   (DPR-scaled) and clip inside its cell. Pin chart canvases to their
+   container, and give containers definite, non-overflowing boxes. */
+.chart-container {
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.chart-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+#pulsarChart {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 120px;
+}
+#spectrumChart {
+  min-height: 120px;
+}
+
+/* D3 parameter-space SVG is created at container size; if the cell later
+   shrinks, a fixed-size SVG clips axis labels. Scale it to the cell. */
+#parameterSpace {
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+#parameterSpace svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+.viewport-canvas {
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Educational cards: keep them smaller and below panel headers so they
+   never cover neighbouring viewport headings; still pointer-events none. */
+.educational-overlay {
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+.overlay-item {
+  pointer-events: none;
+  max-width: min(280px, calc(100vw - 24px));
+}
+.label-text {
+  min-width: 0;
+  max-width: 210px;
+  padding: 6px 10px;
+}
+.viewport-header {
+  position: relative;
+  z-index: 6;
+}
